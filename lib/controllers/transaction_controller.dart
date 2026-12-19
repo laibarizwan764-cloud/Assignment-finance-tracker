@@ -8,10 +8,29 @@ class TransactionController extends GetxController {
   final RxList<TransactionModel> transactions =
       <TransactionModel>[].obs;
 
+  final RxList<String> expenseCategories = <String>[
+    'Food',
+    'Transport',
+    'Shopping',
+    'Bills',
+    'Health',
+    'Education',
+    'Other',
+  ].obs;
+
+  final RxList<String> incomeCategories = <String>[
+    'Salary',
+    'Business',
+    'Freelance',
+    'Gift',
+    'Other',
+  ].obs;
+
   @override
   void onInit() {
     super.onInit();
     loadTransactions();
+    loadCategories();
   }
 
   void loadTransactions() {
@@ -33,6 +52,51 @@ class TransactionController extends GetxController {
       'transactions',
       transactions.map((item) => item.toJson()).toList(),
     );
+  }
+
+  void loadCategories() {
+    final List? savedExpenses =
+    storage.read('expenseCategories');
+
+    final List? savedIncomes =
+    storage.read('incomeCategories');
+
+    if (savedExpenses != null) {
+      expenseCategories.assignAll(
+        savedExpenses.map((item) => item.toString()).toList(),
+      );
+    }
+
+    if (savedIncomes != null) {
+      incomeCategories.assignAll(
+        savedIncomes.map((item) => item.toString()).toList(),
+      );
+    }
+  }
+
+  bool addCategory(String type, String category) {
+    final name = category.trim();
+
+    if (name.isEmpty) return false;
+
+    final categories = type == 'Income'
+        ? incomeCategories
+        : expenseCategories;
+
+    final alreadyExists = categories.any(
+          (item) => item.toLowerCase() == name.toLowerCase(),
+    );
+
+    if (alreadyExists) return false;
+
+    categories.add(name);
+
+    storage.write(
+      type == 'Income' ? 'incomeCategories' : 'expenseCategories',
+      categories.toList(),
+    );
+
+    return true;
   }
 
   double get totalIncome {

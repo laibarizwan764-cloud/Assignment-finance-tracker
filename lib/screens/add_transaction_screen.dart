@@ -46,28 +46,69 @@ class _AddTransactionScreenState
     }
   }
 
-  final List<String> expenseCategories = [
-    'Food',
-    'Transport',
-    'Shopping',
-    'Bills',
-    'Health',
-    'Education',
-    'Other',
-  ];
-
-  final List<String> incomeCategories = [
-    'Salary',
-    'Business',
-    'Freelance',
-    'Gift',
-    'Other',
-  ];
-
   List<String> get categories {
     return selectedType == 'Income'
-        ? incomeCategories
-        : expenseCategories;
+        ? controller.incomeCategories.toList()
+        : controller.expenseCategories.toList();
+  }
+
+
+  Future<void> addNewCategory() async {
+    final categoryController = TextEditingController();
+
+    final newCategory = await Get.dialog<String>(
+      AlertDialog(
+        title: const Text('Add New Category'),
+        content: TextField(
+          controller: categoryController,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Enter category name',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final name = categoryController.text.trim();
+
+              if (name.isEmpty) {
+                Get.snackbar('Error', 'Enter category name');
+                return;
+              }
+
+              final added = controller.addCategory(
+                selectedType,
+                name,
+              );
+
+              if (!added) {
+                Get.snackbar(
+                  'Error',
+                  'Category already exists',
+                );
+                return;
+              }
+
+              Get.back(result: name);
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+
+    categoryController.dispose();
+
+    if (newCategory != null) {
+      setState(() {
+        selectedCategory = newCategory;
+      });
+    }
   }
 
   Future<void> pickDate() async {
@@ -218,20 +259,41 @@ class _AddTransactionScreenState
 
             const SizedBox(height: 8),
 
+
             DropdownButtonFormField<String>(
               initialValue: selectedCategory,
               decoration: inputDecoration(
                 'Select category',
                 Icons.category,
               ),
-              items: categories.map((category) {
-                return DropdownMenuItem(
-                  value: category,
-                  child: Text(category),
-                );
-              }).toList(),
+              items: [
+                ...categories.map((category) {
+                  return DropdownMenuItem<String>(
+                    value: category,
+                    child: Text(category),
+                  );
+                }),
+                const DropdownMenuItem<String>(
+                  value: '__add_new__',
+                  child: Row(
+                    children: [
+                      Icon(Icons.add_circle, color: Color(0xFF5146C8)),
+                      SizedBox(width: 8),
+                      Text(
+                        'Add New Category',
+                        style: TextStyle(
+                          color: Color(0xFF5146C8),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               onChanged: (value) {
-                if (value != null) {
+                if (value == '__add_new__') {
+                  addNewCategory();
+                } else if (value != null) {
                   setState(() {
                     selectedCategory = value;
                   });
